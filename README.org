@@ -60,7 +60,7 @@ After installation, your .emacs.d should look like this:
 *** Windows
 Supported on native Windows (GNU Emacs from ~winget install GNU.Emacs~),
 with fewer features than on Linux: Org and Yocto (~bb-mode~, ~dts-mode~)
-are the target. vterm is not available (~C-c v t~ opens eshell instead);
+are the target. For a shell inside Emacs use eshell (~C-c e~);
 spell checking is enabled only if ~hunspell~ is on the ~PATH~.
 
 1. Set ~HOME~ to your profile, so that =~= is =C:\Users\<user>= and not

@@ -24,7 +24,6 @@
            ("Shell"        (or (mode . eshell-mode)
                                (mode . shell-mode)
                                (mode . term-mode)))
-           ("VTerm"        (mode . vterm-mode))
            ("Dired"        (mode . dired-mode))
            ("Org"          (mode . org-mode))
            ("Md"           (or (mode . markdown-mode)
