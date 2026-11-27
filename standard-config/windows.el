@@ -16,8 +16,4 @@
 (when-let ((home (getenv "USERPROFILE")))
   (setq default-directory (file-name-as-directory home)))
 
-;; vterm non funziona su Windows nativo (multi-vterm-config non viene
-;; caricato): C-c v t apre eshell al suo posto.
-(global-set-key (kbd "C-c v t") #'eshell)
-
 (provide 'windows)

@@ -6,7 +6,7 @@
 ;; si ottiene B) e solo con il `.git' come file, il formato attuale (i
 ;; vecchi sottomoduli con `.git' directory restano progetti separati).
 ;; La stessa radice la usano consult, eglot (un solo clangd per
-;; superprogetto, entro questi limiti) e multi-vterm.
+;; superprogetto, entro questi limiti).
 ;;
 ;; `.project-root' segna una radice anche senza git: vale il marcatore
 ;; più vicino al file, quindi in una sottodirectory di un repository (o

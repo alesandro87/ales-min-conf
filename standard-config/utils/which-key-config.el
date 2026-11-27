@@ -6,7 +6,6 @@
   :config
   (which-key-add-key-based-replacements
     "C-c m" "build/esecuzione"
-    "C-c v" "vterm"
     "C-c p" "progetto"
     "C-c c" "clang-format"
     "M-+"   "cape"))

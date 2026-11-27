@@ -1,7 +1,7 @@
 ;;; consult-config.el -*- lexical-binding: t; -*-
 (use-package consult
   :ensure t
-  ;; remap e non tasti: i remap locali dei mode (es. vterm-yank-pop) vincono
+  ;; remap e non tasti: i remap locali dei mode vincono
   :bind (([remap switch-to-buffer]              . consult-buffer)  ; C-x b
          ([remap switch-to-buffer-other-window] . consult-buffer-other-window)
          ([remap yank-pop]                      . consult-yank-pop) ; M-y
