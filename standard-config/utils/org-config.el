@@ -90,6 +90,11 @@
   ;;                      (face-remap-add-relative 'bold :foreground "magenta")))))
 
   :custom
+  ;; Moduli di link caricati al primo org-mode.  Il default include
+  ;; ol-gnus, ol-docview, ol-eww, ol-bbdb...: ol-gnus da solo si porta
+  ;; dietro mezzo Gnus, e su Windows la prima apertura di un .org
+  ;; richiedeva diversi secondi.  Restano solo i link info: e doi:.
+  (org-modules '(ol-info ol-doi))
   (org-hide-leading-stars t)
   (org-startup-indented t)
   (org-adapt-indentation nil)
