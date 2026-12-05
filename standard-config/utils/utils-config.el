@@ -30,5 +30,6 @@
 (require 'which-key-config)
 ;; (require 'blog-config)
 (require 'magit-config)
+(require 'eshell-config)
 
 (provide 'utils-config)
