@@ -244,13 +244,18 @@ Con \\[universal-argument] chiede la directory dei sorgenti e il preset."
   (interactive "P")
   (let* ((dirs (my/cmake--dirs ask))
          (src (car dirs)))
+    ;; Con i preset il -j senza numero fa valere il "jobs" del build
+    ;; preset (senza "jobs" il parallelismo è illimitato con make).
+    ;; Senza preset -j senza numero sarebbe illimitato: si limita ai
+    ;; processori locali (anche quando la build gira via TRAMP).
     (if (my/cmake--presets-p src)
         (my/cmake--compile src "cmake --build --preset %s -j"
                            (my/cmake--quote
                             (my/cmake--preset src "build" ask) src))
       (my/cmake--configured dirs)
-      (my/cmake--compile src "cmake --build %s -j"
-                         (my/cmake--quote-dir (cdr dirs) src)))))
+      (my/cmake--compile src "cmake --build %s -j %d"
+                         (my/cmake--quote-dir (cdr dirs) src)
+                         (num-processors)))))
 
 (defun my/cmake-clean (&optional ask)
   "Pulisce la build CMake del progetto (con i preset, il preset di build).

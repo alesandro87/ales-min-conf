@@ -58,7 +58,7 @@
       (setq org-agenda-files (directory-files-recursively "~/Note/" "\\.org$")))))
 
   (setq org-todo-keywords
-        '((sequence "TODO(t)" "IN_PROGRESS(p)" "DONE(d)" "WAITING(w)")))
+        '((sequence "TODO(t)" "IN_PROGRESS(p)" "WAITING(w)" "|" "DONE(d)")))
   
   (setq org-todo-keyword-faces
         '(("TODO" . (:foreground "hot pink" :weight bold))
