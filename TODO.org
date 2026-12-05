@@ -1,0 +1,66 @@
+#+TITLE: Cose da sistemare in futuro
+#+DATE: 2026-12-05
+
+Lista nata dalla consultazione con Codex del 2026-12-05 (tre giri).  I bug
+B1-B4 (stati Org, parallelismo CMake, ricerca nel progetto, dizionario di
+flyspell) sono già corretti e in =dev= (merge =68cc880=).
+
+* Bug ancora aperti
+** TODO =dart-config.el:30=: =.dart= aperto in =dart-ts-mode= anche senza grammatica
+Senza la grammatica tree-sitter (es. Windows) il mode parte con avvisi e
+senza colori né indentazione.  Associare =.dart= solo se la grammatica c'è.
+** TODO =lisp-config.el:121=: =forward-sexp= non protetto nell'imenu Common Lisp
+Scrivendo un =(defclass c () ((x= non ancora chiuso, l'indice va in errore
+(=scan-error=).  Proteggerlo come già fatto alla riga 198.
+** TODO =eglot-config.el:99-131=: imenu dettagliato di eglot poco robusto
+- una risposta vuota del server tiene i simboli già cancellati;
+- le posizioni sono interi: dopo modifiche e un timeout si salta nel punto
+  sbagliato (servono marker);
+- quando eglot si stacca non ripristina l'imenu normale.
+** TODO =dart-config.el:18=: =my/dart-install-grammar= senza controllo di git
+Lancia =git clone= senza =executable-find= e senza controllare l'esito.
+
+* Da verificare
+** TODO Campo ="jobs"= nei build preset CMake
+Con il generatore Makefiles, un preset senza ="jobs"= compila senza limite
+di job (=make -j=).  Decidere se aggiungerlo ai preset.
+** TODO =C-c p C-f= controlla fd/find sull'host locale
+Stesso limite di =my/project-search= con TRAMP: il programma si cerca
+all'avvio sulla macchina locale.
+
+* Miglioramenti proposti (in ordine di valore)
+** TODO Un buffer di compilazione per progetto
+minimal-emacs.d imposta =compilation-always-kill t=: la build di un altro
+progetto uccide quella in corso.  =compilation-buffer-name-function= sulla
+radice di project.el.
+** TODO CTest con i test preset su =C-c m t=
+Il passo che manca dopo =C-c m c= (configure) e =C-c m b= (build).
+Controllare che =ctest= ci sia; scegliere il test preset.
+** TODO Console seriale delle schede con =serial-term=
+Comando =my/= con porta e baud predefiniti (meglio =/dev/serial/by-id/=).
+** TODO Diagnostiche di progetto su =C-c p d=
+=flymake-show-project-diagnostics=: solo i file aperti, non analizza i chiusi.
+** TODO wgrep + embark-export
+Ricerca con consult, =C-. E=, poi =wgrep-change-to-wgrep-mode= per
+modificare i risultati su più file.
+** TODO =C-c b= per =embark-act= in terminale
+=C-.= in molti terminali non arriva a Emacs.
+** TODO diff-hl
+Righe modificate a margine (=diff-hl-margin-mode= in tty), aggiornato da
+=magit-post-refresh-hook=.
+** TODO =editorconfig-mode= (integrato in Emacs 30)
+** TODO Tipi di file: yaml-mode, kconfig-mode, conf-mode per i defconfig
+YAML per i binding del device tree e i file kas; =Kconfig*= in kconfig-mode.
+** TODO corfu e yasnippet in =bb-mode=
+=bb-mode= deriva da =fundamental-mode= e resta fuori dagli hook generali.
+** TODO =org-capture= con link al sorgente su =C-c n c=
+Template con =%a= e =%i=; =org-default-notes-file= nella directory di note.
+** TODO Piccole utilità: repeat-mode, which-function (solo C/C++), hl-todo
+** TODO dape, solo come prova
+Serve un GDB dell'SDK con supporto DAP (GDB >= 14); =gdbserver= da solo non basta.
+
+* Scartati
+- consult-eglot: la ricerca dei simboli c'è già con =xref-find-apropos=;
+- breadcrumb: poco valore con imenu-list e consult;
+- magit-todos: troppo pesante su alberi Yocto e kernel;
+- envrc: l'ambiente SDK sta nei =CMakePresets.json=.
