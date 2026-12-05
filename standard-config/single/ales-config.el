@@ -76,8 +76,6 @@ predefinito, che vale per tutti i frame."
 (add-hook 'after-make-frame-functions #'my/font-setup)
 (add-hook 'window-setup-hook #'my/font-setup)
 
-;; custom shortcut
-(global-set-key (kbd "C-c e") 'eshell)
 ;; dired
 (with-eval-after-load 'dired
   (define-key dired-mode-map (kbd "M-<up>") 'dired-up-directory))

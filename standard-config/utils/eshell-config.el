@@ -1,10 +1,106 @@
-;;; eshell-config.el --- eshell configuration  -*- lexical-binding: t; -*-
+;;; eshell-config.el --- Eshell: apertura, pannello, cronologia -*- lexical-binding: t; -*-
 
 ;;; Commentary:
-;; piccolo modulo che permette di godere di alcune funzionalità
-;; come per esempio l'avvio di un terminale in base
-;; al path dove mi trovo attualmente
+;; Eshell è la shell dentro Emacs (vterm non c'è più) e l'unica che
+;; funziona anche su Windows: qui solo funzioni integrate.
+;;
+;;   C-c e      `my/eshell-here' - eshell nella directory del buffer
+;;              corrente (la riusa con cd se è libera); da una eshell
+;;              la nasconde (la sessione resta); con C-u ne apre una
+;;              nuova, con M-2 usa *eshell*<2>
+;;   C-x p e    `project-eshell' - eshell nella radice del progetto
+;;   M-r        `consult-history' - cerca nella cronologia
+;;
+;; Le eshell si aprono in un pannello in basso, non al posto del buffer
+;; (se la finestra non si può dividere, Emacs ne riusa una esistente).
+;; La cronologia si salva dopo ogni comando aggiungendo solo le voci
+;; nuove: più eshell aperte non si sovrascrivono (il file però cresce).
+;; Pager: `cat' in eshell e M-x shell, dove `less' non funziona (solo
+;; se `cat' c'è: su Windows di solito no; `core.pager' di git vince).
+;; L'editor di git (commit, rebase -i...) lo gestisce magit-config.el.
 
 ;;; Code:
 
+(declare-function eshell-send-input "esh-mode")
+(declare-function eshell-write-history "em-hist")
+(declare-function eshell-truncate-buffer "esh-mode")
+(defvar eshell-last-output-end)
+(defvar eshell-foreground-command)
+(defvar eshell-hist-mode-map)
+
+(defun my/eshell--cd (dir)
+  "Esegue cd DIR nella eshell corrente, conservando l'input già scritto.
+DIR va tra apici singoli, letterale per eshell (backslash compresi);
+resta solo l'espansione di `...' di `eshell/cd'."
+  (goto-char (point-max))
+  (let ((input (buffer-substring-no-properties eshell-last-output-end
+                                               (point-max))))
+    (delete-region eshell-last-output-end (point-max))
+    (unwind-protect
+        (progn
+          (insert "cd '" (string-replace "'" "''" dir) "'")
+          (eshell-send-input))
+      (goto-char (point-max))
+      (insert input))))
+
+(defun my/eshell-here (&optional new)
+  "Eshell nella directory del buffer corrente.
+Riusa `*eshell*' e ci fa cd, se non sta eseguendo un comando.  NEW è
+il prefisso di `eshell': C-u ne apre una nuova, M-2 usa *eshell*<2>.
+Chiamata da una eshell senza prefisso, la nasconde."
+  (interactive "P")
+  (if (and (derived-mode-p 'eshell-mode) (not new))
+      (quit-window)
+    (let ((dir default-directory))
+      (with-current-buffer (eshell new)
+        (unless (or eshell-foreground-command
+                    (string= (expand-file-name default-directory)
+                             (expand-file-name dir)))
+          (my/eshell--cd dir))))))
+
+(defun my/eshell--save-history ()
+  "Aggiunge al file della cronologia i comandi nuovi di questa eshell."
+  (when (bound-and-true-p eshell-history-ring)
+    (eshell-write-history nil t)))
+
+(defun my/eshell--setup ()
+  "Hook locali della eshell: salvataggio della cronologia e troncamento."
+  (add-hook 'eshell-post-command-hook #'my/eshell--save-history nil t)
+  ;; In coda: prima devono girare i filtri standard sull'output intero.
+  (add-hook 'eshell-output-filter-functions #'eshell-truncate-buffer t t))
+
+(use-package eshell
+  :ensure nil
+  :defer t
+  :hook (eshell-mode . my/eshell--setup)
+  :custom
+  (eshell-banner-message "")
+  (eshell-history-size 1000)
+  (eshell-hist-ignoredups t)
+  (eshell-history-append t)             ; Emacs 30
+  (eshell-scroll-to-bottom-on-input 'this)
+  (eshell-buffer-maximum-lines 4096)    ; come comint in minimal-emacs.d
+  :config
+  (with-eval-after-load 'em-hist
+    (define-key eshell-hist-mode-map (kbd "M-r") #'consult-history)))
+
+;; Il buffer non è ancora in eshell-mode quando `eshell' lo mostra: si
+;; riconosce dal nome (*eshell*, *eshell*<2>, *progetto-eshell*).
+(add-to-list 'display-buffer-alist
+             '("\\`\\*\\(?:.*-\\)?eshell\\*\\(?:<[0-9]+>\\)?\\'"
+               (display-buffer-reuse-window display-buffer-at-bottom)
+               (window-height . 0.3)))
+
+;; Vale per eshell e M-x shell: PAGER=cat ai programmi lanciati da lì.
+(use-package comint
+  :ensure nil
+  :defer t
+  :if (executable-find "cat")
+  :custom
+  (comint-pager "cat"))
+
+(global-set-key (kbd "C-c e") #'my/eshell-here)
+
 (provide 'eshell-config)
+
+;;; eshell-config.el ends here
