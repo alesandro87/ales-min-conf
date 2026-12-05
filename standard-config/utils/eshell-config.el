@@ -10,6 +10,8 @@
 ;;              nuova, con M-2 usa *eshell*<2>
 ;;   C-x p e    `project-eshell' - eshell nella radice del progetto
 ;;   M-r        `consult-history' - cerca nella cronologia
+;;   C-l        `my/eshell-clear' - cancella l'output, come nel terminale
+;;              (C-l non è più `recenter-top-bottom' in eshell)
 ;;
 ;; Le eshell si aprono in un pannello in basso, non al posto del buffer
 ;; (se la finestra non si può dividere, Emacs ne riusa una esistente).
@@ -24,7 +26,11 @@
 (declare-function eshell-send-input "esh-mode")
 (declare-function eshell-write-history "em-hist")
 (declare-function eshell-truncate-buffer "esh-mode")
+(declare-function text-property-search-backward "text-property-search")
+(declare-function prop-match-beginning "text-property-search")
 (defvar eshell-last-output-end)
+(defvar eshell-last-output-block-begin)
+(defvar eshell-mode-map)
 (defvar eshell-foreground-command)
 (defvar eshell-hist-mode-map)
 
@@ -62,7 +68,26 @@ prefisso, la nasconde."
             (my/eshell--cd dir)))))))
 
 (defun my/eshell-clear ()
-  )
+  "Cancella l'output della eshell, come C-l nel terminale.
+Cancella tutto ciò che precede l'ultimo prompt: restano il prompt
+\(anche su più righe), l'input già scritto ed eventuale output arrivato
+dopo da comandi in background; non tocca la cronologia.  Con un comando
+in primo piano in corso non fa nulla e lo segnala."
+  (interactive)
+  (if eshell-foreground-command
+      (message "Eshell occupata: clear non fatto")
+    (let ((inhibit-read-only t)
+          ;; eshell marca tutto il prompt con il campo `prompt'
+          (start (save-excursion
+                   (goto-char eshell-last-output-end)
+                   (let ((match (text-property-search-backward
+                                 'field 'prompt t)))
+                     (and match (prop-match-beginning match))))))
+      (when start
+        (delete-region (point-min) start)))
+    ;; è un intero, non un marker: dopo la cancellazione va riallineato
+    (setq eshell-last-output-block-begin
+          (marker-position eshell-last-output-end))))
 
 (defun my/eshell--save-history ()
   "Aggiunge al file della cronologia i comandi nuovi di questa eshell."
@@ -87,6 +112,8 @@ prefisso, la nasconde."
   (eshell-scroll-to-bottom-on-input 'this)
   (eshell-buffer-maximum-lines 4096)    ; come comint in minimal-emacs.d
   :config
+  (with-eval-after-load 'esh-mode
+    (define-key eshell-mode-map (kbd "C-l") #'my/eshell-clear))
   (with-eval-after-load 'em-hist
     (define-key eshell-hist-mode-map (kbd "M-r") #'consult-history)))
 
@@ -107,7 +134,6 @@ prefisso, la nasconde."
   (comint-pager "cat"))
 
 (global-set-key (kbd "C-c e") #'my/eshell-here)
-(global-set-key (kbd "C-f") #'my/eshell-clear)
 
 (provide 'eshell-config)
 
