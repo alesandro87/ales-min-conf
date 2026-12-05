@@ -1,4 +1,4 @@
-;;; magit-config.el --- Git con Magit -*- lexical-binding: t; -*-
+;;; magit-config.el --- Git: Magit ed editor dei messaggi nelle shell -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 ;; Interfaccia a git; serve `git' nel PATH (su Windows: Git for Windows),
