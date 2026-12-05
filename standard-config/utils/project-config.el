@@ -14,13 +14,15 @@
 ;;
 ;;   C-c p C-f  `consult-fd'      - nomi di file nel progetto (serve `fd';
 ;;                                  senza: `consult-find', non su Windows)
-;;   C-c p C-s  `consult-ripgrep' - testo nel progetto (serve `rg')
+;;   C-c p C-s  `my/project-search' - testo nel progetto: `consult-ripgrep'
+;;                                  se c'è `rg', altrimenti `consult-grep'
 ;;   (con C-u davanti si sceglie la directory di partenza)
 
 ;;; Code:
 
 (declare-function consult-find "consult" (&optional dir initial))
 (declare-function consult-ripgrep "consult" (&optional dir initial))
+(declare-function consult-grep "consult" (&optional dir initial))
 (declare-function consult-fd "consult" (&optional dir initial))
 
 (use-package project
@@ -35,7 +37,17 @@
        (global-set-key (kbd "C-c p C-f") #'consult-fd))
       ((not (my/is-windows-p))
        (global-set-key (kbd "C-c p C-f") #'consult-find)))
-(global-set-key (kbd "C-c p C-s") #'consult-ripgrep)
+
+(defun my/project-search (&optional dir initial)
+  "Cerca testo nel progetto: `consult-ripgrep' se c'è rg, altrimenti
+`consult-grep'.  Il programma si cerca sull'host di `default-directory'
+(anche via TRAMP); con \\[universal-argument] si sceglie la directory."
+  (interactive "P")
+  (cond ((executable-find "rg" t) (consult-ripgrep dir initial))
+        ((executable-find "grep" t) (consult-grep dir initial))
+        (t (user-error "Né rg né grep trovati"))))
+
+(global-set-key (kbd "C-c p C-s") #'my/project-search)
 
 (provide 'project-config)
 
