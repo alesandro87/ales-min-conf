@@ -45,18 +45,21 @@ resta solo l'espansione di `...' di `eshell/cd'."
 
 (defun my/eshell-here (&optional new)
   "Eshell nella directory del buffer corrente.
-Riusa `*eshell*' e ci fa cd, se non sta eseguendo un comando.  NEW è
-il prefisso di `eshell': C-u ne apre una nuova, M-2 usa *eshell*<2>.
-Chiamata da una eshell senza prefisso, la nasconde."
+Riusa `*eshell*' e ci fa cd, se non sta eseguendo un comando (in quel
+caso lo segnala e non fa il cd).  NEW è il prefisso di `eshell': C-u ne
+apre una nuova, M-2 usa *eshell*<2>.  Chiamata da una eshell senza
+prefisso, la nasconde."
   (interactive "P")
   (if (and (derived-mode-p 'eshell-mode) (not new))
       (quit-window)
     (let ((dir default-directory))
       (with-current-buffer (eshell new)
-        (unless (or eshell-foreground-command
-                    (string= (expand-file-name default-directory)
-                             (expand-file-name dir)))
-          (my/eshell--cd dir))))))
+        (unless (string= (expand-file-name default-directory)
+                         (expand-file-name dir))
+          (if eshell-foreground-command
+              (message "Eshell occupata: cd in %s non fatto"
+                       (abbreviate-file-name dir))
+            (my/eshell--cd dir)))))))
 
 (defun my/eshell--save-history ()
   "Aggiunge al file della cronologia i comandi nuovi di questa eshell."
@@ -91,7 +94,8 @@ Chiamata da una eshell senza prefisso, la nasconde."
                (display-buffer-reuse-window display-buffer-at-bottom)
                (window-height . 0.3)))
 
-;; Vale per eshell e M-x shell: PAGER=cat ai programmi lanciati da lì.
+;; PAGER=cat ai programmi lanciati da eshell e da tutti i buffer comint
+;; (M-x shell, run-python, gdb, sql...): lì `less' non funziona.
 (use-package comint
   :ensure nil
   :defer t
