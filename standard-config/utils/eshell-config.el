@@ -61,6 +61,9 @@ prefisso, la nasconde."
                        (abbreviate-file-name dir))
             (my/eshell--cd dir)))))))
 
+(defun my/eshell-clear ()
+  )
+
 (defun my/eshell--save-history ()
   "Aggiunge al file della cronologia i comandi nuovi di questa eshell."
   (when (bound-and-true-p eshell-history-ring)
@@ -104,6 +107,7 @@ prefisso, la nasconde."
   (comint-pager "cat"))
 
 (global-set-key (kbd "C-c e") #'my/eshell-here)
+(global-set-key (kbd "C-f") #'my/eshell-clear)
 
 (provide 'eshell-config)
 
