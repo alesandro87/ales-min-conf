@@ -41,7 +41,9 @@
 (defun my/project-search (&optional dir initial)
   "Cerca testo nel progetto: `consult-ripgrep' se c'è rg, altrimenti
 `consult-grep'.  Il programma si cerca sull'host di `default-directory'
-(anche via TRAMP); con \\[universal-argument] si sceglie la directory."
+(anche via TRAMP); con \\[universal-argument] si sceglie la directory.
+Limite: il programma si sceglie prima della directory, quindi se con
+\\[universal-argument] la directory sta su un altro host può mancare lì."
   (interactive "P")
   (cond ((executable-find "rg" t) (consult-ripgrep dir initial))
         ((executable-find "grep" t) (consult-grep dir initial))
