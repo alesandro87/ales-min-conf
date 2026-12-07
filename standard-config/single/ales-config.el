@@ -29,6 +29,9 @@
 ;; autorevert permette il caricamento dei file
 ;; quando sono modificati
 (global-auto-revert-mode 1)
+;; minimal-emacs.d disattiva l'auto-revert dei file remoti
+;; (`auto-revert-remote-files' nil): lo riattivo per i file TRAMP.
+(setq auto-revert-remote-files t)
 (setq text-scale-mode-step 1.05)  ; default è 1.2
 (global-set-key (kbd "C-+") 'text-scale-increase)
 (global-set-key (kbd "C--") 'text-scale-decrease)
