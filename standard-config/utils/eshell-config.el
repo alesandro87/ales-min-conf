@@ -102,14 +102,14 @@ in primo piano in corso non fa nulla e lo segnala."
 
 (defun my/eshell--set-term ()
   "Imposta TERM a `my/eshell--term' solo nella eshell corrente.
-Solo se la voce terminfo esiste, altrimenti TERM resta quello di Emacs.
+Solo se `infocmp' trova la voce terminfo (rispetta TERMINFO e
+TERMINFO_DIRS), altrimenti TERM resta quello di Emacs.
 In eshell `process-environment' è locale al buffer: `setenv' non tocca
 il resto di Emacs."
-  (let ((entry (concat (substring my/eshell--term 0 1) "/" my/eshell--term)))
-    (when (seq-some (lambda (dir)
-                      (file-exists-p (expand-file-name entry dir)))
-                    '("~/.terminfo" "/etc/terminfo" "/lib/terminfo"
-                      "/usr/share/terminfo"))
+  ;; directory locale: la eshell può nascere in una directory remota
+  (let ((default-directory temporary-file-directory))
+    (when (and (executable-find "infocmp")
+               (eql 0 (call-process "infocmp" nil nil nil my/eshell--term)))
       (setenv "TERM" my/eshell--term))))
 
 (defun my/eshell--setup ()
