@@ -23,6 +23,9 @@
 ;; terminale "stupido", senza movimenti del cursore, ma con i colori
 ;; ANSI, così git e gli altri programmi con colori "auto" colorano.
 ;; L'editor di git (commit, rebase -i...) lo gestisce magit-config.el.
+;; Prompt: quello standard più il branch git tra parentesi, letto da
+;; .git/HEAD senza lanciare git (hash corto se HEAD è staccato; niente
+;; nelle directory remote).
 
 ;;; Code:
 
@@ -36,6 +39,9 @@
 (defvar eshell-mode-map)
 (defvar eshell-foreground-command)
 (defvar eshell-hist-mode-map)
+(declare-function eshell/pwd "em-dirs")
+(declare-function eshell-exit-success-p "esh-cmd")
+(defvar eshell-last-command-status)
 
 (defun my/eshell--cd (dir)
   "Esegue cd DIR nella eshell corrente, conservando l'input già scritto.
@@ -112,6 +118,42 @@ il resto di Emacs."
                (eql 0 (call-process "infocmp" nil nil nil my/eshell--term)))
       (setenv "TERM" my/eshell--term))))
 
+(defun my/eshell--git-branch ()
+  "Branch git della directory corrente, o nil se non è in un repo.
+Legge HEAD senza lanciare git.  Con HEAD staccato restituisce l'hash
+corto; con un HEAD che non punta a un branch né a un hash, nil.
+Restituisce nil anche nelle directory remote (sarebbe lento) e con
+GIT_DIR impostata (il repo potrebbe essere un altro).  Limite: i repo
+bare non vengono riconosciuti."
+  (ignore-errors
+    (unless (or (file-remote-p default-directory) (getenv "GIT_DIR"))
+      (when-let* ((root (locate-dominating-file default-directory ".git"))
+                  (dotgit (expand-file-name ".git" root))
+                  (gitdir (if (file-directory-p dotgit)
+                              dotgit
+                            ;; worktree e submodule: ".git" è un file
+                            ;; con "gitdir: <percorso>"
+                            (with-temp-buffer
+                              (insert-file-contents dotgit)
+                              (and (looking-at "gitdir: \\(.+\\)$")
+                                   (expand-file-name (match-string 1) root)))))
+                  (head (expand-file-name "HEAD" gitdir))
+                  ((file-readable-p head)))
+        (with-temp-buffer
+          (insert-file-contents head)
+          (cond ((looking-at "ref: refs/heads/\\(.+\\)$") (match-string 1))
+                ((looking-at "\\([[:xdigit:]]\\{7\\}\\)[[:xdigit:]]*$")
+                 (match-string 1))))))))
+
+(defun my/eshell--prompt ()
+  "Prompt standard di Emacs 30 con il branch git tra parentesi."
+  (let ((branch (my/eshell--git-branch)))
+    (concat (abbreviate-file-name (eshell/pwd))
+            (when branch (format " (%s)" branch))
+            (unless (eshell-exit-success-p)
+              (format " [%d]" eshell-last-command-status))
+            (if (= (file-user-uid) 0) " # " " $ "))))
+
 (defun my/eshell--setup ()
   "Setup della eshell: TERM, salvataggio della cronologia e troncamento."
   (my/eshell--set-term)
@@ -130,6 +172,7 @@ il resto di Emacs."
   (eshell-history-append t)             ; Emacs 30
   (eshell-scroll-to-bottom-on-input 'this)
   (eshell-buffer-maximum-lines 4096)    ; come comint in minimal-emacs.d
+  (eshell-prompt-function #'my/eshell--prompt)
   :config
   (with-eval-after-load 'esh-mode
     (define-key eshell-mode-map (kbd "C-l") #'my/eshell-clear))
