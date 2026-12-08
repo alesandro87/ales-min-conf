@@ -19,6 +19,9 @@
 ;; nuove: più eshell aperte non si sovrascrivono (il file però cresce).
 ;; Pager: `cat' in eshell e M-x shell, dove `less' non funziona (solo
 ;; se `cat' c'è: su Windows di solito no; `core.pager' di git vince).
+;; TERM=dumb-emacs-ansi nelle eshell (solo se la sua voce terminfo c'è):
+;; terminale "stupido", senza movimenti del cursore, ma con i colori
+;; ANSI, così git e gli altri programmi con colori "auto" colorano.
 ;; L'editor di git (commit, rebase -i...) lo gestisce magit-config.el.
 
 ;;; Code:
@@ -94,8 +97,24 @@ in primo piano in corso non fa nulla e lo segnala."
   (when (bound-and-true-p eshell-history-ring)
     (eshell-write-history nil t)))
 
+(defconst my/eshell--term "dumb-emacs-ansi"
+  "Valore di TERM nelle eshell: terminale stupido con colori ANSI.")
+
+(defun my/eshell--set-term ()
+  "Imposta TERM a `my/eshell--term' solo nella eshell corrente.
+Solo se la voce terminfo esiste, altrimenti TERM resta quello di Emacs.
+In eshell `process-environment' è locale al buffer: `setenv' non tocca
+il resto di Emacs."
+  (let ((entry (concat (substring my/eshell--term 0 1) "/" my/eshell--term)))
+    (when (seq-some (lambda (dir)
+                      (file-exists-p (expand-file-name entry dir)))
+                    '("~/.terminfo" "/etc/terminfo" "/lib/terminfo"
+                      "/usr/share/terminfo"))
+      (setenv "TERM" my/eshell--term))))
+
 (defun my/eshell--setup ()
-  "Hook locali della eshell: salvataggio della cronologia e troncamento."
+  "Setup della eshell: TERM, salvataggio della cronologia e troncamento."
+  (my/eshell--set-term)
   (add-hook 'eshell-post-command-hook #'my/eshell--save-history nil t)
   ;; In coda: prima devono girare i filtri standard sull'output intero.
   (add-hook 'eshell-output-filter-functions #'eshell-truncate-buffer t t))
